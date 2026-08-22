@@ -45,13 +45,39 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          $ErrorActionPreference = "Stop"
           $tags = git tag --sort=-v:refname
           $prev = if ($tags.Count -gt 1) { $tags[1] } else { "" }
-          $notes = if ($prev) { git log "$prev..HEAD" --oneline --no-decorate } else { git log --oneline -20 --no-decorate }
+          $subjects = if ($prev) { git log "$prev..HEAD" --no-decorate --pretty="%s" } else { git log -20 --no-decorate --pretty="%s" }
+
+          $new = @(); $fixed = @(); $improved = @(); $security = @(); $other = @()
+          foreach ($s in $subjects) {
+            $label = $s -replace '^[A-Za-z]+(\([^)]*\))?!?:\s*', ''
+            if (-not $label) { continue }
+            $breaking = if ($s -match '!:' -or $s -match 'BREAKING CHANGE') { ' **BREAKING**' } else { '' }
+            if ($s -match '^sec(\(|:)|(?i)security') { $security += "- $label$breaking" }
+            elseif ($s -match '^fix(\(|:)') { $fixed += "- $label$breaking" }
+            elseif ($s -match '^feat(\(|:)') { $new += "- $label$breaking" }
+            elseif ($s -match '^(chore|docs|ci|test|build)(\(|:)') { $other += "- $label$breaking" }
+            else { $improved += "- $label$breaking" }
+          }
+
+          $sections = @()
+          foreach ($pair in @(@("NEW", $new), @("IMPROVED", $improved), @("FIXED", $fixed), @("SECURITY", $security))) {
+            if ($pair[1]) { $sections += $pair[0]; $sections += $pair[1]; $sections += "" }
+          }
+          if ($sections) {
+            if ($other) { $sections += "OTHER"; $sections += $other }
+          } else {
+            $sections = @("CHANGES") + $other
+          }
+          $notes = ($sections -join "`n").Trim()
+          Write-Host "--- Release notes ---`n$notes`n--------------------"
+
           if (gh release view "$env:GITHUB_REF_NAME" --repo "${{ github.repository }}" 2>$null) {
             Write-Host "Release $env:GITHUB_REF_NAME already exists — reusing it."
           } else {
-            gh release create "$env:GITHUB_REF_NAME" --repo "${{ github.repository }}" --title "StudentOS $($env:GITHUB_REF_NAME.Substring(1))" --notes ($notes -join "`n")
+            gh release create "$env:GITHUB_REF_NAME" --repo "${{ github.repository }}" --title "StudentOS $($env:GITHUB_REF_NAME.Substring(1))" --notes $notes
           }
 
       - name: Build & publish installer

@@ -29,7 +29,9 @@ Pushing the `v*` tag runs the `.github/workflows/release.yml` workflow, which:
 1. installs dependencies (`npm ci`)
 2. runs tests (`vitest run`) and typecheck (`tsc -b`)
 3. builds the renderer (`npm run build`)
-4. creates a GitHub release with notes generated from commits since the last tag
+4. creates a GitHub release with notes auto-categorized from commits since
+   the last tag (`feat:` → NEW, `fix:` → FIXED, `perf:`/`refactor:` → IMPROVED,
+   security-touching → SECURITY; sections appear only when non-empty)
 5. builds the Windows NSIS installer and publishes it plus the update metadata
    (`latest.yml` + `.blockmap`) to the release
 
