@@ -8,6 +8,10 @@ import { BrowserManager } from "./browser.js";
 import { TerminalManager } from "./terminal.js";
 
 app.disableHardwareAcceleration();
+// ponytail: some Windows GPU drivers kill sandboxed GPU child processes at launch
+// (STATUS_BREAKPOINT even with HW accel off); dropping the GPU-process sandbox
+// fixes it. Remove when Electron/Chromium handles this driver class cleanly.
+app.commandLine.appendSwitch("disable-gpu-sandbox");
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const isDev = !!process.env.STUDENTOS_DEV;
