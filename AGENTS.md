@@ -29,9 +29,9 @@ NOTE: `npm run dev:desktop` uses Unix env syntax — doesn't work in cmd; use th
 - `src/lib/` — date, format, planning helpers. `src/types.ts` — domain types.
 - `src/styles/*.css` — design tokens (tokens.css) + per-module css. Imported in order in `main.tsx`.
 - `electron/` — desktop only:
-  - `main.js` — window + lifecycle (HARDWARE ACCELERATION DISABLED by default)
+  - `main.js` — window + lifecycle, CSP, security guards
   - `preload.cjs` — secure API bridge `window.studentos` (contextIsolation + sandbox)
-  - `ipc.js` — IPC handlers; `permissions.js` — capability levels read/suggest/write/execute/system
+  - `ipc.js` — IPC handlers (URL validation, stream limits, AI input clamping)
   - `browser.js` — WebContentsView tab manager; `terminal.js` + `pty-host.cjs` — PTY backend run as plain-Node child (node-pty ABI differs from Electron; NEVER rebuild native modules — VS not installed)
 
 ## Rules
