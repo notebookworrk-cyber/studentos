@@ -2,6 +2,23 @@
 
 All notable changes will be documented in this file.
 
+## [3.4.0] - 2026-08-23
+### Security
+- Content Security Policy (CSP) enforced in production builds
+- Navigation guard: main window can no longer be redirected to external pages
+- Permission requests (camera, mic, geolocation, clipboard) are now denied by default
+- `shell.openExternal` restricted to http/https URLs only (was open to any protocol)
+- Terminal CWD validated on create (must exist); cols/rows clamped to sane bounds
+- AI streaming: max 5 concurrent streams with 5-minute TTL garbage collection
+- AI generate: temperature clamped [0,2], maxTokens clamped [1,4096]
+- LLM worker: request body capped at 1 MB, maxTokens clamped [1,4096]
+- Cloud API base URL validated: HTTPS required (localhost/127.0.0.1 exempt)
+- Update feed URL validated: HTTPS required (localhost/127.0.0.1 exempt)
+- Cloud error responses sanitized (no longer leak provider response bodies)
+- `.env` added to .gitignore
+- Removed dead `PermissionManager` module
+- Replaced inline theme-color script in index.html with dual media-query meta tags
+
 ## [3.3.0] - 2026-08-23
 ### Added
 - AI 2.0: bring-your-own-key cloud providers (OpenAI-compatible: OpenAI, Groq, OpenRouter, Gemini, Anthropic, Ollama, LM Studio) configured in Settings → AI Assistant; keys encrypted with DPAPI via safeStorage, never exposed to the renderer

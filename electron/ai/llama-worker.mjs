@@ -58,11 +58,23 @@ async function initModel() {
   log("Model ready!");
 }
 
+const MAX_BODY_BYTES = 1024 * 1024; // 1 MB
+
 function readBody(req) {
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     const chunks = [];
-    req.on("data", (c) => chunks.push(c));
+    let total = 0;
+    req.on("data", (c) => {
+      total += c.length;
+      if (total > MAX_BODY_BYTES) {
+        req.destroy();
+        reject(new Error("Request body too large"));
+        return;
+      }
+      chunks.push(c);
+    });
     req.on("end", () => resolve(Buffer.concat(chunks).toString()));
+    req.on("error", reject);
   });
 }
 
@@ -89,7 +101,8 @@ const server = createServer(async (req, res) => {
 
     if (req.method === "POST" && req.url === "/generate") {
       if (!_ready) return json(res, 503, { error: "Model not loaded" });
-      const { prompt, temperature = 0.7, maxTokens = 512 } = JSON.parse(await readBody(req));
+      const { prompt, temperature = 0.7, maxTokens: rawMax = 512 } = JSON.parse(await readBody(req));
+      const maxTokens = Math.max(1, Math.min(4096, Math.floor(rawMax)));
       log(`Generate: ${prompt.slice(0, 80)}...`);
       const startTime = Date.now();
       const text = await _chatSession.prompt(prompt, { temperature, maxTokens });
@@ -106,7 +119,8 @@ const server = createServer(async (req, res) => {
 
     if (req.method === "POST" && req.url === "/generate-stream") {
       if (!_ready) return json(res, 503, { error: "Model not loaded" });
-      const { prompt, temperature = 0.7, maxTokens = 512 } = JSON.parse(await readBody(req));
+      const { prompt, temperature = 0.7, maxTokens: rawMax = 512 } = JSON.parse(await readBody(req));
+      const maxTokens = Math.max(1, Math.min(4096, Math.floor(rawMax)));
       log(`Stream: ${prompt.slice(0, 80)}...`);
       // Client disconnect aborts generation
       const controller = new AbortController();

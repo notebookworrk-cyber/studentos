@@ -75,12 +75,13 @@ export class TerminalManager {
 
   create(opts = {}) {
     const id = crypto.randomUUID();
+    const cwd = (opts.cwd && existsSync(opts.cwd)) ? opts.cwd : this.wsPath;
     const tab = {
       id,
       name: opts.name || `Terminal ${this.tabs.size + 1}`,
-      cols: opts.cols || 80,
-      rows: opts.rows || 24,
-      cwd: opts.cwd || this.wsPath,
+      cols: Math.max(1, Math.min(500, opts.cols || 80)),
+      rows: Math.max(1, Math.min(200, opts.rows || 24)),
+      cwd,
     };
     this.tabs.set(id, tab);
     this.activeId = id;
@@ -96,9 +97,9 @@ export class TerminalManager {
   resize(id, cols, rows) {
     const tab = this.tabs.get(id);
     if (!tab) return;
-    tab.cols = cols;
-    tab.rows = rows;
-    this.send({ t: "resize", id, cols, rows });
+    tab.cols = Math.max(1, Math.min(500, cols));
+    tab.rows = Math.max(1, Math.min(200, rows));
+    this.send({ t: "resize", id, cols: tab.cols, rows: tab.rows });
   }
 
   kill(id) {

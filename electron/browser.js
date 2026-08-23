@@ -160,6 +160,12 @@ export class BrowserManager {
   }
 
   openExternal(url) {
+    try {
+      const u = new URL(String(url));
+      if (!["http:", "https:"].includes(u.protocol)) return;
+    } catch {
+      return;
+    }
     shell.openExternal(url);
   }
 

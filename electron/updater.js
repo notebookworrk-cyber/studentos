@@ -101,21 +101,31 @@ export function registerUpdater(targetWin, { isDev }) {
   autoUpdater.autoInstallOnAppQuit = true;
   autoUpdater.logger = console;
   if (process.env.STUDENTOS_UPDATE_FEED) {
-    autoUpdater.forceDevUpdateConfig = true;
-    if (process.env.STUDENTOS_UPDATE_AUTODOWNLOAD) autoUpdater.autoDownload = true;
+    const feedUrl = process.env.STUDENTOS_UPDATE_FEED;
     try {
-      writeFileSync(
-        join(app.getAppPath(), "dev-app-update.yml"),
-        `provider: generic\nurl: ${process.env.STUDENTOS_UPDATE_FEED}\nuseMultipleRangeRequest: false\n`,
-      );
+      const u = new URL(feedUrl);
+      if (u.protocol !== "https:" && !(u.protocol === "http:" && (u.hostname === "localhost" || u.hostname === "127.0.0.1"))) {
+        console.warn("[updater] STUDENTOS_UPDATE_FEED rejected: only HTTPS or localhost allowed");
+      } else {
+        autoUpdater.forceDevUpdateConfig = true;
+        if (process.env.STUDENTOS_UPDATE_AUTODOWNLOAD) autoUpdater.autoDownload = true;
+        try {
+          writeFileSync(
+            join(app.getAppPath(), "dev-app-update.yml"),
+            `provider: generic\nurl: ${feedUrl}\nuseMultipleRangeRequest: false\n`,
+          );
+        } catch {
+          // config file is best-effort; setFeedURL covers the URL when it is absent
+        }
+        autoUpdater.setFeedURL({
+          provider: "generic",
+          url: feedUrl,
+          useMultipleRangeRequest: false,
+        });
+      }
     } catch {
-      // config file is best-effort; setFeedURL covers the URL when it is absent
+      console.warn("[updater] STUDENTOS_UPDATE_FEED is not a valid URL");
     }
-    autoUpdater.setFeedURL({
-      provider: "generic",
-      url: process.env.STUDENTOS_UPDATE_FEED,
-      useMultipleRangeRequest: false,
-    });
   }
 
   autoUpdater.on("checking-for-update", () => {

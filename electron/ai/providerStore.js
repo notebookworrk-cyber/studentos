@@ -51,8 +51,17 @@ export function setCloudConfig(baseUrl, model, apiKey) {
   if (!safeStorage.isEncryptionAvailable()) {
     throw new Error("Secure key storage is not available on this system");
   }
+  const cleaned = baseUrl.trim().replace(/\/+$/, "");
+  try {
+    const u = new URL(cleaned);
+    if (u.protocol !== "https:" && !(u.protocol === "http:" && (u.hostname === "localhost" || u.hostname === "127.0.0.1"))) {
+      throw new Error("Only HTTPS or localhost URLs are allowed");
+    }
+  } catch (e) {
+    throw new Error("Invalid base URL: " + (e.message || String(e)));
+  }
   const cfg = {
-    baseUrl: baseUrl.trim().replace(/\/+$/, ""),
+    baseUrl: cleaned,
     model: model.trim(),
     apiKeyEnc: safeStorage.encryptString(apiKey.trim()).toString("base64"),
   };

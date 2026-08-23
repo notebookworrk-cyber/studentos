@@ -36,8 +36,8 @@ export async function generateCloudStream(messages, { temperature = 0.7, maxToke
       }),
     });
     if (!res.ok) {
-      const body = await res.text().catch(() => "");
-      onError(`Provider error ${res.status}: ${body.slice(0, 300)}`);
+      await res.text().catch(() => "");
+      onError(`Provider returned error ${res.status}`);
       return;
     }
     const reader = res.body.getReader();
@@ -98,8 +98,7 @@ export async function generateCloudText(messages, { temperature = 0.7, maxTokens
       }),
     });
     if (!res.ok) {
-      const body = await res.text().catch(() => "");
-      return { text: "", error: `Provider error ${res.status}: ${body.slice(0, 300)}` };
+      return { text: "", error: `Provider returned error ${res.status}` };
     }
     const json = await res.json();
     return { text: json.choices?.[0]?.message?.content ?? "" };

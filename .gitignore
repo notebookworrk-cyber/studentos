@@ -9,3 +9,4 @@ build.err.log
 *.log
 tsconfig.tsbuildinfo
 dev-app-update.yml
+.env

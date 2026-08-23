@@ -1,4 +1,4 @@
-import { app, BrowserWindow } from "electron";
+import { app, BrowserWindow, session } from "electron";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { dirname } from "node:path";
@@ -20,8 +20,6 @@ let win = null;
 let browsers = null;
 let terminals = null;
 
-const EXTRA_SAFE = ["goog", /^https?:\/\//, "http://", "https://", "www."];
-
 function createWindow() {
   win = new BrowserWindow({
     width: 1440,
@@ -39,6 +37,40 @@ function createWindow() {
       sandbox: true,
     },
   });
+
+  // Prevent main window navigation away from the app
+  win.webContents.on("will-navigate", (e) => {
+    e.preventDefault();
+  });
+
+  // Block all permission requests (camera, mic, geolocation, etc.)
+  session.defaultSession.setPermissionRequestHandler((_wc, _perm, callback) => {
+    callback(false);
+  });
+
+  // Content Security Policy (production only)
+  if (!isDev) {
+    const CSP = [
+      "default-src 'self'",
+      "script-src 'self'",
+      "style-src 'self' 'unsafe-inline'",
+      "img-src 'self' data: blob:",
+      "font-src 'self' https://fonts.gstatic.com",
+      "connect-src 'self' http://127.0.0.1:* https:",
+      "frame-src https://www.khanacademy.org",
+      "object-src 'none'",
+      "base-uri 'self'",
+      "form-action 'self'",
+    ].join("; ");
+    session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
+      callback({
+        responseHeaders: {
+          ...details.responseHeaders,
+          "Content-Security-Policy": [CSP],
+        },
+      });
+    });
+  }
 
   win.once("ready-to-show", () => {
     win.show();
@@ -87,5 +119,3 @@ app.on("before-quit", () => {
   if (browsers) browsers.dispose();
   if (terminals) terminals.dispose();
 });
-
-export { EXTRA_SAFE };

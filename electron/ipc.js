@@ -2,15 +2,16 @@ import { ipcMain, shell, Notification, app, dialog } from "electron";
 import os from "node:os";
 import { readdir, writeFile, readFile, mkdir } from "node:fs/promises";
 import { join } from "node:path";
-import { PermissionManager } from "./permissions.js";
 import { getLocalModelManager } from "./ai/localModel.js";
 import { loadModel, unloadModel, isModelLoaded, generateText, generateStream, testModel, resetChatSession } from "./ai/generator.js";
 import { generateCloudText, generateCloudStream, testCloud } from "./ai/cloud.js";
 import { cloudStatus, setCloudConfig, clearCloudConfig, isCloudConfigured } from "./ai/providerStore.js";
 
+const MAX_STREAMS = 5;
+const STREAM_TTL_MS = 5 * 60 * 1000;
+
 export function registerIpc(win, browsers, terminals, { isDev }) {
   const handlers = new Map();
-  const perms = new PermissionManager();
 
   const handle = (channel, fn) => {
     handlers.set(channel, fn);
@@ -72,7 +73,16 @@ export function registerIpc(win, browsers, terminals, { isDev }) {
   handle("browser:setBounds", async ({ id, bounds }) => browsers.setBounds(id, bounds));
   handle("browser:find", async ({ id, text }) => browsers.find(id, text));
   handle("browser:stopFind", async ({ id }) => browsers.stopFind(id));
-  handle("browser:openExternal", async ({ url }) => shell.openExternal(url));
+  handle("browser:openExternal", async ({ url }) => {
+    try {
+      const u = new URL(String(url));
+      if (!["http:", "https:"].includes(u.protocol)) return { ok: false, error: "Only http/https URLs are allowed" };
+    } catch {
+      return { ok: false, error: "Invalid URL" };
+    }
+    await shell.openExternal(url);
+    return { ok: true };
+  });
 
   // Files — backup / export
   handle("file:save", async ({ name, content }) => {
@@ -151,6 +161,7 @@ export function registerIpc(win, browsers, terminals, { isDev }) {
 
   // Active provider routing: cloud (BYOK, OpenAI-compatible) when configured, else local model
   const streamControllers = new Map();
+  const streamBirths = new Map();
 
   handle("ai:getCloudStatus", async () => cloudStatus());
   handle("ai:setCloudConfig", async ({ baseUrl, model, apiKey }) => setCloudConfig(baseUrl, model, apiKey));
@@ -162,20 +173,35 @@ export function registerIpc(win, browsers, terminals, { isDev }) {
   });
 
   handle("ai:generate", async ({ prompt, temperature, maxTokens }) => {
+    const t = typeof temperature === "number" ? Math.max(0, Math.min(2, temperature)) : 0.7;
+    const m = typeof maxTokens === "number" ? Math.max(1, Math.min(4096, Math.floor(maxTokens))) : 1024;
     if (isCloudConfigured()) {
-      return generateCloudText([{ role: "user", content: prompt }], { temperature, maxTokens });
+      return generateCloudText([{ role: "user", content: prompt }], { temperature: t, maxTokens: m });
     }
-    return generateText(prompt, { temperature, maxTokens });
+    return generateText(prompt, { temperature: t, maxTokens: m });
   });
 
   handle("ai:generateStream", async ({ requestId, prompt, messages, temperature = 0.7, maxTokens }, e) => {
+    // Enforce max concurrent streams
+    if (streamControllers.size >= MAX_STREAMS) {
+      return { ok: false, error: "Too many concurrent streams" };
+    }
     const id = requestId;
     const controller = new AbortController();
     streamControllers.set(id, controller);
+    streamBirths.set(id, Date.now());
+    // Garbage-collect stale entries
+    for (const [k, birth] of streamBirths) {
+      if (Date.now() - birth > STREAM_TTL_MS) {
+        streamControllers.get(k)?.abort();
+        streamControllers.delete(k);
+        streamBirths.delete(k);
+      }
+    }
     const send = (channel, extra) => {
       if (win && !win.isDestroyed()) win.webContents.send(channel, { id, ...extra });
     };
-    const cleanup = () => streamControllers.delete(id);
+    const cleanup = () => { streamControllers.delete(id); streamBirths.delete(id); };
     const opts = {
       temperature,
       maxTokens: maxTokens ?? 1024,
