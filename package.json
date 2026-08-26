@@ -1,7 +1,7 @@
 {
   "name": "studentos",
   "private": true,
-  "version": "3.4.0",
+  "version": "3.5.0",
   "type": "module",
   "author": "Lucky (notebookworrk-cyber)",
   "description": "StudentOS — an all-in-one desktop OS for students: tasks, calendar, notes, study planner, focus timer, projects, research, terminal, browser and a local AI assistant.",
@@ -14,7 +14,7 @@
     "asar": false,
     "npmRebuild": false,
     "directories": {
-      "output": "release"
+      "output": "D:/studentos-release"
     },
     "files": [
       "dist/**",
@@ -39,14 +39,15 @@
         "nsis"
       ]
     },
-    "nsis": {
-      "oneClick": true,
-      "perMachine": false,
-      "createDesktopShortcut": true,
-      "createStartMenuShortcut": true,
-      "shortcutName": "StudentOS",
-      "runAfterFinish": true
-    },
+      "nsis": {
+        "oneClick": false,
+        "license": "build/license.txt",
+        "perMachine": false,
+        "createDesktopShortcut": true,
+        "createStartMenuShortcut": true,
+        "shortcutName": "StudentOS",
+        "runAfterFinish": true
+      },
     "extraResources": [
       {
         "from": "models",

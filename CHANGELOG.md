@@ -2,6 +2,21 @@
 
 All notable changes will be documented in this file.
 
+## [3.5.0] - 2026-08-26
+### Added
+- Terms and Conditions (v1.0): shown on the installer license page and as a first-run in-app acceptance gate; re-prompts when terms version changes
+- Settings -> Data: "View Terms" viewer
+
+### Fixed
+- AI model failed to load: `LlamaChatSession` is now imported from the node-llama-cpp module export instead of read off the llama instance
+- CSP header stamping scoped to app pages only, so embedded-browser remote sites keep their own headers
+- Timer state read via the tick context after it moved out of OSContextValue (fixed typecheck across 6 pages)
+
+### Changed
+- Installer is now a guided wizard (Next -> I Accept -> Install) to present the license page
+- Build artifacts output to D:\studentos-release to conserve C: drive space
+All notable changes will be documented in this file.
+
 ## [3.4.0] - 2026-08-23
 ### Security
 - Content Security Policy (CSP) enforced in production builds

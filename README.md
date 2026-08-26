@@ -1,6 +1,6 @@
 # StudentOS
 
-![Version](https://img.shields.io/badge/version-3.4.0-blue)
+![Version](https://img.shields.io/badge/version-3.5.0-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Electron](https://img.shields.io/badge/Electron-43-47848f)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.6-3178c6)
