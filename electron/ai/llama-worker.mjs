@@ -12,6 +12,7 @@ const WORKER_TOKEN = process.env.WORKER_TOKEN;
 const PORT = 0; // OS picks a free port
 
 let _llama = null;
+let _LlamaChatSession = null;
 let _model = null;
 let _context = null;
 let _sequence = null;
@@ -27,7 +28,7 @@ function log(msg) {
 // ponytail: single stateful session — /reset clears it; per-request transcripts if quality demands
 function newSession() {
   try { _chatSession?.dispose?.(); } catch {}
-  _chatSession = new _llama.LlamaChatSession({
+  _chatSession = new _LlamaChatSession({
     contextSequence: _sequence,
     systemPrompt: SYSTEM_PROMPT,
   });
@@ -37,6 +38,8 @@ async function initModel() {
   log("PROGRESS:importing");
   log("Loading node-llama-cpp...");
   const llamaCpp = await import("node-llama-cpp");
+  const { LlamaChatSession } = await import("node-llama-cpp");
+  _LlamaChatSession = LlamaChatSession;
   log("PROGRESS:init");
   log("Calling getLlama()...");
   _llama = await llamaCpp.getLlama({ gpu: "vulkan" });
