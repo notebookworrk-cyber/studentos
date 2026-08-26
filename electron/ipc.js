@@ -151,9 +151,7 @@ export function registerIpc(win, browsers, terminals, { isDev }) {
   handle("ai:modelInfo", async () => mgr.getInfo());
   handle("ai:isAvailable", async () => ({ available: mgr.isInstalled() }));
   handle("ai:loadModel", async () => {
-    console.log("[ipc] ai:loadModel called");
     const res = await loadModel();
-    console.log("[ipc] ai:loadModel -> " + JSON.stringify(res));
     return res;
   });
   handle("ai:unloadModel", async () => { unloadModel(); return { ok: true }; });

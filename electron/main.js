@@ -62,14 +62,19 @@ function createWindow() {
       "base-uri 'self'",
       "form-action 'self'",
     ].join("; ");
-    session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
-      callback({
-        responseHeaders: {
-          ...details.responseHeaders,
-          "Content-Security-Policy": [CSP],
-        },
-      });
-    });
+    // Only stamp CSP onto our own app pages (file:// in prod, vite in dev).
+    // Remote sites loaded in the embedded browser must keep their own headers.
+    session.defaultSession.webRequest.onHeadersReceived(
+      { urls: ["file://*/*", "http://localhost:5173/*", "http://127.0.0.1:5173/*"] },
+      (details, callback) => {
+        callback({
+          responseHeaders: {
+            ...details.responseHeaders,
+            "Content-Security-Policy": [CSP],
+          },
+        });
+      }
+    );
   }
 
   win.once("ready-to-show", () => {
