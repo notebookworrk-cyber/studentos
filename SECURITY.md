@@ -48,3 +48,7 @@ StudentOS implements the following security measures:
 - Permission requests (camera, mic, geolocation) denied by default
 - Local AI worker uses per-launch random auth token on localhost only
 - Update feed URLs validated (HTTPS required, localhost exempt)
+
+## Terms & Privacy
+
+See [TERMS.md](TERMS.md) for licensing terms, the privacy statement (local-first, no telemetry), and the AI disclaimer.

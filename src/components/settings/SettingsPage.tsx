@@ -7,6 +7,8 @@ import { WALLPAPERS, WALLPAPER_CATEGORIES } from "../../data/wallpapers";
 import { AISetup } from "../ai/AISetup";
 import { CloudSetup } from "../ai/CloudSetup";
 import { toast } from "../../state/toasts";
+import { TERMS_VERSION } from "../../state/os";
+import { TermsGate } from "./TermsGate";
 import { exportData, importData, downloadJSON } from "../../lib/backup";
 import { ensureUpdate, checkForUpdate, quitAndInstall, useUpdate, setNotesOpen, formatSize } from "../../lib/update";
 
@@ -26,6 +28,7 @@ export function SettingsPage() {
   const [wpCat, setWpCat] = useState<string>("all");
   const [cityDraft, setCityDraft] = useState(location?.city ?? "");
   const [locMsg, setLocMsg] = useState<string | null>(null);
+  const [termsOpen, setTermsOpen] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const update = useUpdate();
 
@@ -487,6 +490,15 @@ export function SettingsPage() {
             </button>
           </div>
         </div>
+        <div className="settings-row">
+          <div className="settings-row-label">Read the Terms and Conditions (v{TERMS_VERSION})</div>
+          <div className="settings-row-actions">
+            <button className="btn btn-ghost btn-sm" onClick={() => setTermsOpen(true)}>
+              <Icon name="notes" size={13} />
+              View Terms
+            </button>
+          </div>
+        </div>
         <input
           ref={fileRef}
           type="file"
@@ -578,6 +590,7 @@ export function SettingsPage() {
           )}
         </section>
       )}
+      {termsOpen && <TermsGate readOnly onClose={() => setTermsOpen(false)} />}
     </div>
   );
 }

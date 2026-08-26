@@ -11,6 +11,7 @@ import { SessionReviewModal } from "./components/SessionReviewModal";
 import { UpdateBanner } from "./components/updater/UpdateBanner";
 import { UpdateModal } from "./components/updater/UpdateModal";
 import { Placeholder } from "./components/Placeholder";
+import { TermsGate } from "./components/settings/TermsGate";
 import { TaskDialog } from "./components/tasks/TaskDialog";
 import { EventDialog } from "./components/calendar/EventDialog";
 import { GoalDialog } from "./components/planning/GoalDialog";
@@ -77,6 +78,7 @@ function Shell() {
     newNote,
     theme,
     accent,
+    termsAccepted,
   } = useOS();
   const { timer } = useTick();
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -135,6 +137,15 @@ function Shell() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [immersive, page, openComposer, newNote, timer]);
+
+  if (!termsAccepted) {
+    return (
+      <>
+        <Wallpaper />
+        <TermsGate />
+      </>
+    );
+  }
 
   if (immersive) {
     return (

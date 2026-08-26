@@ -38,6 +38,7 @@ export const FOCUS_LEN = 25 * 60;
 export const SESSIONS_PER_SET = 4;
 export const BREAK_LEN = 5 * 60;
 export const LONG_BREAK_LEN = 15 * 60;
+export const TERMS_VERSION = "1.0";
 
 const TASKS_KEY = "studentos.tasks.v1";
 const EVENTS_KEY = "studentos.events.v1";
@@ -223,10 +224,12 @@ clock24h: boolean;
        setClock24h: (b: boolean) => void;
        notificationsEnabled: boolean;
        setNotificationsEnabled: (b: boolean) => void;
-       sessionReview: { kind: "study" | "lockin"; id: string } | null;
-       openSessionReview: (kind: "study" | "lockin", id: string) => void;
+        sessionReview: { kind: "study" | "lockin"; id: string } | null;
+        openSessionReview: (kind: "study" | "lockin", id: string) => void;
 submitSessionReview: (rating: number, note?: string) => void;
-        dismissSessionReview: () => void;
+         dismissSessionReview: () => void;
+        termsAccepted: boolean;
+        acceptTerms: () => void;
   }
 
 const OSContext = createContext<OSContextValue | null>(null);
@@ -389,6 +392,7 @@ export function OSProvider({ children }: { children: ReactNode }) {
     serialize: (b) => (b ? "1" : "0"),
   });
   const [sessionReview, setSessionReview] = useState<{ kind: "study" | "lockin"; id: string } | null>(null);
+  const [storedTermsVersion, setStoredTermsVersion] = usePersistedState<string>("studentos.terms.v1", "");
 
   // ponytail: wall-clock anchored so OS timer throttling can't slow the countdown
   const deadlineRef = useRef<number>(Date.now() + FOCUS_LEN * 1000);
@@ -1003,6 +1007,8 @@ export function OSProvider({ children }: { children: ReactNode }) {
       setClock24h,
       notificationsEnabled,
       setNotificationsEnabled,
+      termsAccepted: storedTermsVersion === TERMS_VERSION,
+      acceptTerms: () => setStoredTermsVersion(TERMS_VERSION),
       sessionReview,
       openSessionReview,
       submitSessionReview,

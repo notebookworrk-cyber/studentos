@@ -30,6 +30,8 @@ Download the latest installer from [Releases](https://github.com/notebookworrk-c
 
 > Windows may show a SmartScreen warning because the app is not code-signed. Click **More info -> Run anyway** to install.
 
+By installing you agree to the [Terms and Conditions](TERMS.md) (also shown at first launch).
+
 The installer bundles the local AI model (~385 MB download). Cloud AI (BYOK) works without the local model.
 
 **Auto-updates:** StudentOS checks for updates on startup and periodically while running. When an update is available, you get a notification with real release notes and download size. Background download, restart to install.
