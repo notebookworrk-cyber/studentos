@@ -23,6 +23,15 @@
   padding: 0 var(--space-2);
   margin-bottom: 2px;
 }
+.study-rail-empty {
+  font-size: 13px;
+  color: var(--ink-3);
+  padding: 0 var(--space-2);
+  margin: 0 0 var(--space-2);
+}
+.study-add-subject { display: flex; flex-direction: column; gap: 6px; padding: 0 var(--space-1); }
+.study-add-subject-actions { display: flex; gap: 6px; }
+.study-add-subject-btn { justify-content: center; }
 .study-subject {
   text-align: left;
   display: flex;
@@ -565,6 +574,14 @@ cursor: pointer;
   height: 6px; background: var(--subtle-bg); border-radius: 999px; overflow: hidden;
 }
 .si-progress-fill { height: 100%; background: var(--accent); border-radius: 999px; transform-origin: left; transition: transform var(--t-med) var(--ease); }
+.si-progress-fill--indeterminate {
+  width: 40%;
+  animation: si-indeterminate 1.2s ease-in-out infinite;
+}
+@keyframes si-indeterminate {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(350%); }
+}
 .si-progress-label { font-size: 0.85em; color: var(--ink-2); }
 .si-error { color: var(--danger); font-size: 0.85em; }
 

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "../Icon";
 
 import { isDesktop } from "../../lib/platform";
+import { toast } from "../../state/toasts";
 
 const desktop = () => window.studentos!;
 
@@ -178,7 +179,21 @@ function DesktopBrowser() {
     const unErr = desktop().browser.events.onError((e) => {
       patchTab((e as { id: string }).id, { error: { code: 0, desc: "Navigation failed", url: "" } });
     });
-    const unDL = desktop().browser.events.onDownload(() => {});
+    const dlSeen = new Set<string>();
+    const unDL = desktop().browser.events.onDownload((raw) => {
+      const d = raw as { url?: string; state?: string };
+      const name = decodeURIComponent((d.url ?? "").split("/").pop() || "file").split("?")[0];
+      if (d.state === "progressing") {
+        if (!dlSeen.has(d.url ?? "")) {
+          dlSeen.add(d.url ?? "");
+          toast(`Downloading ${name}…`, "info");
+        }
+      } else {
+        dlSeen.delete(d.url ?? "");
+        if (d.state === "completed") toast(`Downloaded ${name}`, "ok");
+        else if (d.state) toast(`Download failed: ${name}`, "err");
+      }
+    });
     return () => {
       unNav(); unErr(); unDL();
     };

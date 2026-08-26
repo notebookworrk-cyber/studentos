@@ -24,6 +24,8 @@ export function SettingsPage() {
   const [confirmReset, setConfirmReset] = useState(false);
   const [diag, setDiag] = useState<Record<string, unknown> | null>(null);
   const [wpCat, setWpCat] = useState<string>("all");
+  const [cityDraft, setCityDraft] = useState(location?.city ?? "");
+  const [locMsg, setLocMsg] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const update = useUpdate();
 
@@ -332,34 +334,47 @@ export function SettingsPage() {
           <input
             className="settings-input"
             type="text"
-            value={location?.city ?? ""}
-            onChange={(e) => {
-              const city = e.target.value.trim();
-              setLocation(city ? { city, lat: location?.lat ?? 0, lon: location?.lon ?? 0 } : null);
-            }}
+            value={cityDraft}
+            onChange={(e) => setCityDraft(e.target.value)}
             placeholder="Type a city name"
             maxLength={50}
           />
         </div>
         <p className="settings-hint">
-          {location ? `Saved: ${location.city} (${location.lat.toFixed(2)}, ${location.lon.toFixed(2)})` : "No location set"}
+          {location
+            ? `Saved: ${location.city} (${location.lat.toFixed(2)}, ${location.lon.toFixed(2)})`
+            : "No location set"}
+          {locMsg ? ` — ${locMsg}` : ""}
         </p>
         <div className="settings-row">
           <button className="btn btn-primary btn-sm" onClick={async () => {
+            setLocMsg("Detecting…");
             const { detectLocation, geocodeCity, saveLocation } = await import("../../lib/weather");
-            const detected = await detectLocation();
+            let detected: Awaited<ReturnType<typeof detectLocation>> | null = null;
+            try {
+              detected = await detectLocation();
+            } catch {
+              detected = null;
+            }
             if (detected) {
               saveLocation(detected);
               setLocation(detected);
-            } else {
-              const city = prompt("Enter your city:");
-              if (city) {
-                const loc = await geocodeCity(city);
-                if (loc) {
-                  saveLocation(loc);
-                  setLocation(loc);
-                }
+              setLocMsg(null);
+              toast("Location detected", "ok");
+            } else if (cityDraft.trim()) {
+              setLocMsg("Detection unavailable. Trying your typed city…");
+              const loc = await geocodeCity(cityDraft.trim());
+              if (loc) {
+                saveLocation(loc);
+                setLocation(loc);
+                setCityDraft(loc.city);
+                setLocMsg(null);
+                toast("Location saved", "ok");
+              } else {
+                setLocMsg("Couldn't find that city. Check the spelling.");
               }
+            } else {
+              setLocMsg("Detection unavailable. Type a city above, then press Auto-detect or Save City.");
             }
           }}>
             <Icon name="search" size={13} />
@@ -367,12 +382,17 @@ export function SettingsPage() {
           </button>
           <button className="btn btn-ghost btn-sm" onClick={async () => {
             const { geocodeCity, saveLocation } = await import("../../lib/weather");
-            const city = location?.city ?? "";
+            const city = cityDraft.trim();
             if (!city) return;
+            setLocMsg("Saving…");
             const loc = await geocodeCity(city);
             if (loc) {
               saveLocation(loc);
               setLocation(loc);
+              setLocMsg(null);
+              toast("Location saved", "ok");
+            } else {
+              setLocMsg("Couldn't find that city. Check the spelling.");
             }
           }}>
             <Icon name="check" size={13} />

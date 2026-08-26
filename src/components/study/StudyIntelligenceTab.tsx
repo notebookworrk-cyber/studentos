@@ -144,9 +144,9 @@ export function StudyIntelligenceTab() {
         <>
           {mode === "processing" && (
             <div className="si-progress-bar">
-              <div className="si-progress-track">
-                <div className="si-progress-fill" style={{ transform: "scaleX(0.8)" }} />
-              </div>
+                <div className="si-progress-track">
+                  <div className="si-progress-fill si-progress-fill--indeterminate" />
+                </div>
               <span className="si-progress-label">{STATUS_LABELS[status]}</span>
               {error && <div className="si-error">{error}</div>}
             </div>
@@ -244,7 +244,7 @@ function StudyMaterialView({ material, onBack, onExport, onDelete }: ViewProps) 
   return (
     <div className="si-view">
       <header className="si-view-head">
-        <button className="btn btn-ghost btn-sm" onClick={onBack}>
+        <button className="btn btn-ghost btn-sm" onClick={onBack} aria-label="Back to materials">
           <Icon name="back" size={14} />
         </button>
         <h2>{material.title}</h2>
@@ -255,7 +255,7 @@ function StudyMaterialView({ material, onBack, onExport, onDelete }: ViewProps) 
               Export to Notes
             </button>
           )}
-          <button className="btn btn-ghost btn-sm" onClick={onDelete}>
+          <button className="btn btn-ghost btn-sm" onClick={onDelete} aria-label="Delete material">
             <Icon name="trash" size={14} />
           </button>
         </div>

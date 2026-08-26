@@ -8,7 +8,7 @@ const BREAK_PRESETS = [5, 10, 15];
 
 export function TimerPage() {
   const { timer, focusedSec } = useOS();
-  const { seconds, running, session, set, focusLen, phase, breakType, breakLen, setBreakLen, toggle, reset, target } =
+  const { seconds, running, session, set, focusLen, phase, breakType, breakLen, setBreakLen, setFocusLength, toggle, reset, target } =
     timer;
   const [edit, setEdit] = useState(false);
   const [draft, setDraft] = useState(focusLen / 60);
@@ -31,7 +31,7 @@ export function TimerPage() {
       : `Focusing · Session ${session} of ${set}`;
 
   const applyDraft = () => {
-    reset();
+    setFocusLength(draft);
     setEdit(false);
   };
 
@@ -41,7 +41,7 @@ export function TimerPage() {
         <div>
           <h1 className="page-title">Focus Timer</h1>
           <p className="page-subtitle">
-            {fmtDuration(focusedSec)} focused today · set {session}/{SESSIONS_PER_SET}
+            {fmtDuration(focusedSec)} focused · set {session}/{SESSIONS_PER_SET}
           </p>
         </div>
         {!running && (

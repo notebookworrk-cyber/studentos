@@ -126,10 +126,12 @@ function HomeHeader({
 }
 
 function FocusNow() {
-  const { nowTask, plan, lockinActive, navigate, startLockIn, endLockIn } = useOS();
+  const { nowTask, plan, lockinActive, navigate, startLockIn, endLockIn, timer } = useOS();
 
   if (lockinActive) {
-    const remainingMin = Math.ceil(lockinActive.plannedMin - lockinActive.focusedMin);
+    const remainingMin = timer.phase === "focus"
+      ? Math.max(0, Math.ceil((timer.focusLen - timer.seconds) / 60))
+      : Math.max(0, lockinActive.plannedMin - lockinActive.focusedMin);
     return (
       <div className="focus-now">
         <div className="focus-now-label">

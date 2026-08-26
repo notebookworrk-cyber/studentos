@@ -255,6 +255,12 @@
   padding: var(--space-2);
 }
 .weather-error { color: var(--danger); }
+.weather-city-form {
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-2);
+}
+.weather-city-form .settings-input { flex: 1; min-width: 0; }
 
 /* ---- 2-column grid ---- */
 .home-grid {

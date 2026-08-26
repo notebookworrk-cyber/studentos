@@ -68,7 +68,7 @@ export default function CalendarHeader({
             onChange={(e) => setSearch(e.target.value)}
           />
           {search && (
-            <button className="btn btn-ghost btn-icon" onClick={() => setSearch("")}>
+            <button className="btn btn-ghost btn-icon" onClick={() => setSearch("")} aria-label="Clear search">
               <Icon name="x" size={12} />
             </button>
           )}

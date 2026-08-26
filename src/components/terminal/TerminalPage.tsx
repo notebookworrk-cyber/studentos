@@ -238,15 +238,18 @@ export function TerminalPage() {
   const [tabs, setTabs] = useState<TermSession[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [real, setReal] = useState(false);
+  const [bootError, setBootError] = useState<string | null>(null);
   const [renaming, setRenaming] = useState(false);
   const [renameId, setRenameId] = useState<string | null>(null);
   const [draftName, setDraftName] = useState("");
+  const [bootNonce, setBootNonce] = useState(0);
   const seqRef = useRef(0);
 
   useEffect(() => {
     if (!isDesktop) return;
     let disposed = false;
-    const boot = async () => {
+    const start = async () => {
+      setBootError(null);
       try {
         const { Terminal } = await import("@xterm/xterm");
         const { FitAddon } = await import("@xterm/addon-fit");
@@ -261,11 +264,12 @@ export function TerminalPage() {
         setReal(true);
       } catch (e) {
         console.error("Terminal boot failed:", e);
+        if (!disposed) setBootError(e instanceof Error ? e.message : "Couldn't start the shell.");
       }
     };
-    void boot();
+    void start();
     return () => { disposed = true; };
-  }, []);
+  }, [bootNonce]);
 
   const newTab = async () => {
     if (!isDesktop) return;
@@ -335,7 +339,16 @@ export function TerminalPage() {
         {isDesktop ? (
           <>
             <div className="term-tabbar">
-              {tabs.map((t) => (
+            {tabs.length === 0 && bootError && (
+              <div className="term-boot-error">
+                <p>Couldn't start the shell — {bootError}</p>
+                <button className="btn btn-primary btn-sm" onClick={() => setBootNonce((n) => n + 1)}>
+                  <Icon name="undo" size={13} />
+                  Retry
+                </button>
+              </div>
+            )}
+            {tabs.map((t) => (
                 <div key={t.id} className={`term-tab ${activeId === t.id ? "active" : ""}`} onClick={() => setActiveId(t.id)}>
                   {renaming && renameId === t.id ? (
                     <input

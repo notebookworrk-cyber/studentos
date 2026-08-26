@@ -8,6 +8,8 @@ export function WeatherCard() {
   const [weather, setWeather] = useState<WeatherData | null>(() => getCachedWeather());
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [cityDraft, setCityDraft] = useState("");
 
   useEffect(() => {
     let mounted = true;
@@ -38,7 +40,7 @@ export function WeatherCard() {
   }, [location]);
 
   const handleSetCity = async () => {
-    const city = prompt("Enter your city:", location?.city ?? "");
+    const city = cityDraft.trim();
     if (!city) return;
     setLoading(true);
     setError(null);
@@ -47,6 +49,8 @@ export function WeatherCard() {
     if (loc) {
       saveLocation(loc);
       setLocation(loc);
+      setEditing(false);
+      setCityDraft("");
     } else {
       setError("City not found. Try a different name.");
     }
@@ -58,13 +62,30 @@ export function WeatherCard() {
       <section className="weather-card glass">
         <div className="weather-header">
           <span className="weather-title">Weather</span>
-          <button className="btn btn-ghost btn-icon btn-sm" onClick={handleSetCity} disabled={loading} title="Set city">
+          <button className="btn btn-ghost btn-icon btn-sm" onClick={() => setEditing((v) => !v)} disabled={loading} title="Set city" aria-label="Set city">
             <Icon name="search" size={14} />
           </button>
         </div>
+        {editing && (
+          <form
+            className="weather-city-form"
+            onSubmit={(e) => { e.preventDefault(); void handleSetCity(); }}
+          >
+            <input
+              className="settings-input"
+              autoFocus
+              value={cityDraft}
+              onChange={(e) => setCityDraft(e.target.value)}
+              placeholder={location?.city ?? "City name"}
+              maxLength={50}
+              aria-label="City name"
+            />
+            <button type="submit" className="btn btn-primary btn-sm" disabled={loading || !cityDraft.trim()}>Save</button>
+          </form>
+        )}
         {loading && <div className="weather-loading">Loading…</div>}
         {error && !loading && <div className="weather-error">{error}</div>}
-        {!loading && !error && <div className="weather-empty">No weather data</div>}
+        {!loading && !error && !editing && <div className="weather-empty">No weather data</div>}
       </section>
     );
   }
@@ -73,10 +94,27 @@ export function WeatherCard() {
     <section className="weather-card glass">
       <div className="weather-header">
         <span className="weather-title">Weather</span>
-        <button className="btn btn-ghost btn-icon btn-sm" onClick={handleSetCity} disabled={loading} title="Change city">
+        <button className="btn btn-ghost btn-icon btn-sm" onClick={() => setEditing((v) => !v)} disabled={loading} title="Change city" aria-label="Change city">
           <Icon name="search" size={14} />
         </button>
       </div>
+      {editing && (
+        <form
+          className="weather-city-form"
+          onSubmit={(e) => { e.preventDefault(); void handleSetCity(); }}
+        >
+          <input
+            className="settings-input"
+            autoFocus
+            value={cityDraft}
+            onChange={(e) => setCityDraft(e.target.value)}
+            placeholder={location?.city ?? "City name"}
+            maxLength={50}
+            aria-label="City name"
+          />
+          <button type="submit" className="btn btn-primary btn-sm" disabled={loading || !cityDraft.trim()}>Save</button>
+        </form>
+      )}
       <div className="weather-main">
         <span className="weather-icon" aria-hidden>{getConditionIcon(weather.conditionCode)}</span>
         <div className="weather-temp">

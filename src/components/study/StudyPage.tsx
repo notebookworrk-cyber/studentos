@@ -25,6 +25,7 @@ const pct = (s: StudySubject) =>
 export function StudyPage() {
   const {
     subjects,
+    addSubject,
     studySubjectId,
     selectSubject,
     studyFocus,
@@ -35,6 +36,8 @@ export function StudyPage() {
   } = useOS();
   const [tab, setTab] = useState<Tab>("overview");
   const [summary, setSummary] = useState<StudySession | null>(null);
+  const [addingSubject, setAddingSubject] = useState(false);
+  const [newSubject, setNewSubject] = useState("");
 
   const subject = currentSubject;
   const focusTopic = subject?.topics.find((t) => t.id === studyFocus?.topicId);
@@ -60,7 +63,7 @@ export function StudyPage() {
           <h1 className="page-title">Study Mode</h1>
           <p className="page-subtitle">Focus on one thing. Learn it properly.</p>
         </div>
-        <button className="btn btn-primary" onClick={headerFocus}>
+        <button className="btn btn-primary" onClick={headerFocus} disabled={!subject} title={subject ? undefined : "Add a subject first"}>
           <Icon name="play" />
           {timer.running ? "Resume" : "Start Focus"}
         </button>
@@ -69,6 +72,9 @@ export function StudyPage() {
       <div className="study-layout">
         <aside className="study-rail">
           <div className="section-label study-rail-label">Subjects</div>
+          {subjects.length === 0 && (
+            <p className="study-rail-empty">No subjects yet. Add one to start focusing.</p>
+          )}
           {subjects.map((s) => {
             const p = pct(s);
             return (
@@ -93,6 +99,36 @@ export function StudyPage() {
               </button>
             );
           })}
+          {addingSubject ? (
+            <form
+              className="study-add-subject"
+              onSubmit={(e) => {
+                e.preventDefault();
+                addSubject(newSubject);
+                setNewSubject("");
+                setAddingSubject(false);
+              }}
+            >
+              <input
+                className="settings-input"
+                autoFocus
+                value={newSubject}
+                onChange={(e) => setNewSubject(e.target.value)}
+                placeholder="Subject name"
+                maxLength={40}
+                aria-label="New subject name"
+              />
+              <div className="study-add-subject-actions">
+                <button type="submit" className="btn btn-primary btn-sm" disabled={!newSubject.trim()}>Add</button>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setAddingSubject(false); setNewSubject(""); }}>Cancel</button>
+              </div>
+            </form>
+          ) : (
+            <button className="btn btn-ghost btn-sm study-add-subject-btn" onClick={() => setAddingSubject(true)}>
+              <Icon name="plus" size={13} />
+              Add subject
+            </button>
+          )}
         </aside>
 
         <main className="study-main">
@@ -411,7 +447,10 @@ function Stat({ num, label }: { num: string; label: string }) {
 }
 
 function SummaryCard({ session, onDismiss }: { session: StudySession; onDismiss: () => void }) {
-  const { navigate, openNoteEditor, notes, startStudyFocus, currentSubject } = useOS();
+  const { navigate, openNoteEditor, notes, startStudyFocus, currentSubject, subjects } = useOS();
+  const subjectName = currentSubject?.id === session.subjectId
+    ? currentSubject.name
+    : subjects.find((s) => s.id === session.subjectId)?.name ?? session.subjectId;
   return (
     <section className="study-session glass study-summary">
       <div className="study-session-badge">
@@ -419,7 +458,7 @@ function SummaryCard({ session, onDismiss }: { session: StudySession; onDismiss:
         Session complete
       </div>
       <div className="study-session-title">{session.topicTitle}</div>
-      <div className="study-session-obj">{session.subjectId}</div>
+      <div className="study-session-obj">{subjectName}</div>
       <div className="study-progress-grid study-summary-grid">
         <Stat num={fmtDuration(session.focusedMinutes)} label="Focused" />
         <Stat num={`${session.tasksCompleted}`} label="Tasks done" />

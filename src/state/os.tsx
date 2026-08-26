@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { WALLPAPERS } from "../data/wallpapers";
 import { seedEvents, seedFolders, seedGoals, seedNotes, seedSessions, seedSubjects, seedTasks, projects as seedProjects } from "../data/mock";
@@ -63,6 +63,7 @@ const ACCENT_KEY = "studentos.accent.v1";
 const QUOTES_KEY = "studentos.quotes.v1";
 const LOCATION_KEY = "studentos.location.v1";
 const CLOCK24H_KEY = "studentos.clock24h.v1";
+const FOCUSED_KEY = "studentos.focused.v1";
 
 export type Theme = "light" | "dark";
 
@@ -93,9 +94,17 @@ interface TimerState {
   breakType: "short" | "long";
   breakLen: number;
   setBreakLen: (n: number) => void;
+  setFocusLength: (min: number) => void;
   target: number;
   toggle: () => void;
   reset: () => void;
+}
+
+// Volatile per-second state lives in its own context so timer ticks
+// only re-render components that actually display the countdown.
+interface TickContextValue {
+  timer: TimerState;
+  focusedSec: number;
 }
 
 interface OSContextValue {
@@ -123,7 +132,6 @@ interface OSContextValue {
   plan: PlanItem[];
   togglePlan: (id: string) => void;
   nowTask: PlanItem | undefined;
-  timer: TimerState;
   tasks: Task[];
   events: CalendarEvent[];
   notes: Note[];
@@ -161,6 +169,7 @@ interface OSContextValue {
   closeComposer: () => void;
   resetData: () => void;
   subjects: StudySubject[];
+  addSubject: (name: string) => void;
   sessions: StudySession[];
   studySubjectId: string;
   selectSubject: (id: string) => void;
@@ -172,7 +181,6 @@ interface OSContextValue {
   markTopicDone: (subjectId: string, topicId: string) => void;
   finishStudySession: (subjectId: string, topicId: string) => StudySession;
   subjectProgress: (s: StudySubject) => number;
-  focusedSec: number;
   goals: Goal[];
   goalEditor: GoalEditor;
   openGoalEditor: (e: Exclude<GoalEditor, null>) => void;
@@ -222,6 +230,7 @@ submitSessionReview: (rating: number, note?: string) => void;
   }
 
 const OSContext = createContext<OSContextValue | null>(null);
+const TickContext = createContext<TickContextValue | null>(null);
 
 function buildPlan(tasks: Task[], events: CalendarEvent[], today: string): PlanItem[] {
   const items: PlanItem[] = [];
@@ -335,7 +344,17 @@ export function OSProvider({ children }: { children: ReactNode }) {
   const [studyFocus, setStudyFocus] = usePersistedState<StudyFocus | null>(FOCUS_KEY, null, {
     serialize: (f) => (f ? JSON.stringify(f) : null),
   });
-  const [focusedSec, setFocusedSec] = useState(0);
+  const [focusedSec, setFocusedSec] = useState<number>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(FOCUSED_KEY) ?? "") as { d?: string; s?: number };
+      return saved.d === todayISO() && typeof saved.s === "number" ? saved.s : 0;
+    } catch {
+      return 0;
+    }
+  });
+  useEffect(() => {
+    localStorage.setItem(FOCUSED_KEY, JSON.stringify({ d: todayISO(), s: focusedSec }));
+  }, [focusedSec]);
   const [goals, setGoals] = usePersistedState<Goal[]>(GOALS_KEY, seedGoals);
   const [goalEditor, setGoalEditor] = useState<GoalEditor>(null);
   const [lockinSessions, setLockinSessions] = usePersistedState<LockInSession[]>(LOCKIN_KEY, []);
@@ -371,14 +390,46 @@ export function OSProvider({ children }: { children: ReactNode }) {
   });
   const [sessionReview, setSessionReview] = useState<{ kind: "study" | "lockin"; id: string } | null>(null);
 
+  // ponytail: wall-clock anchored so OS timer throttling can't slow the countdown
+  const deadlineRef = useRef<number>(Date.now() + FOCUS_LEN * 1000);
+  const armSeconds = useCallback((s: number) => {
+    deadlineRef.current = Date.now() + s * 1000;
+    setSeconds(s);
+  }, []);
+
   useEffect(() => {
     if (!running) return;
+    deadlineRef.current = Date.now() + seconds * 1000; // re-anchor on start/resume/phase switch
+    let accMs = 0;
+    let lastTick = Date.now();
     const id = setInterval(() => {
-      setSeconds((s) => (s <= 0 ? 0 : s - 1));
-      if (phase === "focus") setFocusedSec((f) => f + 1);
-    }, 1000);
+      const now = Date.now();
+      const remain = Math.max(0, Math.ceil((deadlineRef.current - now) / 1000));
+      setSeconds((prev) => (prev === remain ? prev : remain));
+      if (phase === "focus") {
+        accMs += now - lastTick;
+        if (accMs >= 1000) {
+          const addSec = Math.floor(accMs / 1000);
+          accMs -= addSec * 1000;
+          setFocusedSec((f) => f + addSec);
+        }
+      }
+      lastTick = now;
+    }, 500);
     return () => clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [running, phase]);
+
+  // A persisted Lock-In marked "active" cannot survive a restart honestly — abandon it.
+  useEffect(() => {
+    setLockinSessions((prev) =>
+      prev.some((s) => s.status === "active")
+        ? prev.map((s) =>
+            s.status === "active" ? { ...s, status: "abandoned", endedAt: new Date().toISOString() } : s,
+          )
+        : prev,
+    );
+  }, []);
 
   useEffect(() => {
     if (!running || seconds !== 0) return;
@@ -399,18 +450,18 @@ export function OSProvider({ children }: { children: ReactNode }) {
         setSession(1);
         setBreakType("long");
         setPhase("break");
-        setSeconds(LONG_BREAK_LEN);
+        armSeconds(LONG_BREAK_LEN);
         if (notificationsEnabled) notify("Long break", "You earned it — rest up.");
       } else {
         setSession((x) => x + 1);
         setBreakType("short");
         setPhase("break");
-        setSeconds(BREAK_LEN);
+        armSeconds(BREAK_LEN);
         if (notificationsEnabled) notify("Break time", "Short break — stretch a little.");
       }
     } else {
       setPhase("focus");
-      setSeconds(focusLen);
+      armSeconds(focusLen);
       if (notificationsEnabled) notify("Focus time", "Back to it.");
     }
   }, [running, seconds, phase, session, focusLen, notificationsEnabled]);
@@ -596,11 +647,27 @@ export function OSProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const SUBJECT_COLORS = ["#4f8cff", "#22c55e", "#f59e0b", "#ef4444", "#a78bfa", "#06b6d4"];
+  const addSubject = (name: string) => {
+    const clean = name.trim();
+    if (!clean) return;
+    const subject: StudySubject = {
+      id: uid("subject"),
+      name: clean.slice(0, 40),
+      objective: "",
+      color: SUBJECT_COLORS[subjects.length % SUBJECT_COLORS.length],
+      folder: clean.slice(0, 40),
+      topics: [],
+    };
+    setSubjects((prev) => [...prev, subject]);
+    selectSubject(subject.id);
+  };
+
   const startStudyFocus = (subjectId: string, topicId: string) => {
     setStudyFocus({ subjectId, topicId });
     setFocusedSec(0);
     setFocusLen(FOCUS_LEN);
-    setSeconds(FOCUS_LEN);
+    armSeconds(FOCUS_LEN);
     setRunning(true);
   };
 
@@ -678,7 +745,7 @@ export function OSProvider({ children }: { children: ReactNode }) {
     };
     setLockinSessions((prev) => [session, ...prev.filter((s) => s.status !== "active")]);
     setFocusLen(input.plannedMin * 60);
-    setSeconds(input.plannedMin * 60);
+    armSeconds(input.plannedMin * 60);
     setSession(1);
     setRunning(true);
     if (input.taskId) updateTask(input.taskId, { status: "in-progress" });
@@ -702,7 +769,7 @@ export function OSProvider({ children }: { children: ReactNode }) {
     );
     if (completed && active.taskId) updateTask(active.taskId, { status: "completed" });
     if (completed) setSessionReview({ kind: "lockin", id: active.id });
-    setSeconds(focusLen);
+    armSeconds(focusLen);
     setRunning(false);
     setSession(1);
     setFocusLen(FOCUS_LEN);
@@ -739,7 +806,7 @@ export function OSProvider({ children }: { children: ReactNode }) {
     setGoalEditor(null);
     setLockinSessions([]);
     setFocusLen(FOCUS_LEN);
-    setSeconds(FOCUS_LEN);
+    armSeconds(FOCUS_LEN);
     setFocusedSec(0);
     setRunning(false);
     setGamification(initialGamificationState);
@@ -782,6 +849,37 @@ export function OSProvider({ children }: { children: ReactNode }) {
     if (next) applyWallpaper(next.id);
   }, [autoChange]);
 
+  const tickValue: TickContextValue = {
+    focusedSec,
+    timer: {
+      seconds,
+      running,
+      session,
+      set,
+      focusLen,
+      phase,
+      breakType,
+      breakLen,
+      setBreakLen,
+      setFocusLength: (min: number) => {
+        const len = Math.max(1, Math.round(min)) * 60;
+        setFocusLen(len);
+        setRunning(false);
+        setPhase("focus");
+        setSession(1);
+        armSeconds(len);
+      },
+      target: phase === "focus" ? focusLen : (breakType === "long" ? LONG_BREAK_LEN : breakLen * 60),
+      toggle: () => setRunning((r) => !r),
+      reset: () => {
+        setRunning(false);
+        setPhase("focus");
+        setSession(1);
+        armSeconds(focusLen);
+      },
+    },
+  };
+
   const value: OSContextValue = {
     page,
     navigate: setPage,
@@ -807,25 +905,6 @@ export function OSProvider({ children }: { children: ReactNode }) {
     plan,
     togglePlan,
     nowTask,
-    timer: {
-      seconds,
-      running,
-      session,
-      set,
-      focusLen,
-      phase,
-      breakType,
-      breakLen,
-      setBreakLen,
-      target: phase === "focus" ? focusLen : (breakType === "long" ? LONG_BREAK_LEN : breakLen * 60),
-      toggle: () => setRunning((r) => !r),
-      reset: () => {
-        setRunning(false);
-        setPhase("focus");
-        setSeconds(focusLen);
-        setSession(1);
-      },
-    },
     tasks,
     events,
     notes,
@@ -870,6 +949,7 @@ export function OSProvider({ children }: { children: ReactNode }) {
     closeComposer: () => setComposer(null),
     resetData,
     subjects,
+    addSubject,
     sessions,
     studySubjectId,
     selectSubject,
@@ -881,7 +961,6 @@ export function OSProvider({ children }: { children: ReactNode }) {
     markTopicDone,
     finishStudySession,
     subjectProgress,
-    focusedSec,
     goals,
     goalEditor,
     openGoalEditor: setGoalEditor,
@@ -930,12 +1009,22 @@ export function OSProvider({ children }: { children: ReactNode }) {
       dismissSessionReview,
     };
 
-  return <OSContext.Provider value={value}>{children}</OSContext.Provider>;
+  return (
+    <OSContext.Provider value={value}>
+      <TickContext.Provider value={tickValue}>{children}</TickContext.Provider>
+    </OSContext.Provider>
+  );
 }
 
 export function useOS(): OSContextValue {
   const ctx = useContext(OSContext);
   if (!ctx) throw new Error("useOS must be used inside OSProvider");
+  return ctx;
+}
+
+export function useTick(): TickContextValue {
+  const ctx = useContext(TickContext);
+  if (!ctx) throw new Error("useTick must be used inside OSProvider");
   return ctx;
 }
 

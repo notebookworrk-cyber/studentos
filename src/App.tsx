@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { OSProvider, useOS } from "./state/os";
+import { OSProvider, useOS, useTick } from "./state/os";
 import { Sidebar } from "./components/Sidebar";
 import { Wallpaper } from "./components/Wallpaper";
 import { CommandPalette } from "./components/CommandPalette";
@@ -75,10 +75,10 @@ function Shell() {
     lockinActive,
     openComposer,
     newNote,
-    timer,
     theme,
     accent,
   } = useOS();
+  const { timer } = useTick();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const immersive = !!lockinActive;
 
@@ -158,7 +158,7 @@ function Shell() {
           <div className="topbar">
             <h1 className="topbar-title">
               <Icon name={icons[page] ?? "home"} size={17} />
-              {pageMeta[page].title}
+              {pageMeta[page]?.title ?? "StudentOS"}
             </h1>
             <button className="topbar-search" onClick={() => setPaletteOpen(true)}>
               <Icon name="search" size={14} />
