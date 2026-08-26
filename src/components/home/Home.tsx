@@ -8,7 +8,7 @@ import { DueReviews } from "./DueReviews";
 import { QuizOffer } from "./QuizOffer";
 import { DailyQuote } from "./DailyQuote";
 import { WeatherCard } from "./WeatherCard";
-import { useOS } from "../../state/os";
+import { useOS, useTick } from "../../state/os";
 import { xpProgressInLevel } from "../../lib/gamification/xp";
 import { Icon } from "../Icon";
 import { todayISO } from "../../lib/date";
@@ -126,7 +126,8 @@ function HomeHeader({
 }
 
 function FocusNow() {
-  const { nowTask, plan, lockinActive, navigate, startLockIn, endLockIn, timer } = useOS();
+  const { nowTask, plan, lockinActive, navigate, startLockIn, endLockIn } = useOS();
+  const { timer } = useTick();
 
   if (lockinActive) {
     const remainingMin = timer.phase === "focus"

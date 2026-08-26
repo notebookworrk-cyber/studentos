@@ -11,7 +11,7 @@ import {
   weekDays,
   weekPlannedMin,
 } from "../../lib/planning";
-import { useOS } from "../../state/os";
+import { useOS, useTick } from "../../state/os";
 import type { Goal, PlanItem } from "../../types";
 import { Icon } from "../Icon";
 
@@ -25,7 +25,8 @@ const TABS: { id: Tab; label: string }[] = [
 ];
 
 export function PlanningPage() {
-  const { goals, openGoalEditor, openComposer, navigate, timer, tasks, events, today } = useOS();
+  const { goals, openGoalEditor, openComposer, navigate, tasks, events, today } = useOS();
+  const { timer } = useTick();
   const [tab, setTab] = useState<Tab>("overview");
 
   const plannedToday = dayPlannedMin(tasks, events, today);

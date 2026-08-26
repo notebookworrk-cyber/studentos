@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { fmtDuration } from "../../lib/format";
 import { fmtRelative } from "../../lib/date";
-import { useOS } from "../../state/os";
+import { useOS, useTick } from "../../state/os";
 import type { LockInSession } from "../../types";
 import { Icon } from "../Icon";
 
@@ -156,7 +156,8 @@ function StartPanel() {
 }
 
 function ActiveSession({ session }: { session: LockInSession }) {
-  const { timer, endLockIn, tasks, goals, subjects } = useOS();
+  const { endLockIn, tasks, goals, subjects } = useOS();
+  const { timer } = useTick();
   const mm = String(Math.floor(timer.seconds / 60)).padStart(2, "0");
   const ss = String(timer.seconds % 60).padStart(2, "0");
   const pct = ((session.plannedMin * 60 - timer.seconds) / (session.plannedMin * 60)) * 100;

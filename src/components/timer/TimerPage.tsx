@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { SESSIONS_PER_SET, useOS } from "../../state/os";
+import { SESSIONS_PER_SET, useTick } from "../../state/os";
 import { fmtDuration } from "../../lib/format";
 import { Icon } from "../Icon";
 
@@ -7,7 +7,7 @@ const PRESETS = [15, 25, 45, 60];
 const BREAK_PRESETS = [5, 10, 15];
 
 export function TimerPage() {
-  const { timer, focusedSec } = useOS();
+  const { timer, focusedSec } = useTick();
   const { seconds, running, session, set, focusLen, phase, breakType, breakLen, setBreakLen, setFocusLength, toggle, reset, target } =
     timer;
   const [edit, setEdit] = useState(false);

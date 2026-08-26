@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import "@xterm/xterm/css/xterm.css";
-import { useOS } from "../../state/os";
+import { useOS, useTick } from "../../state/os";
 import type { PageId } from "../../types";
 import { Icon } from "../Icon";
 
@@ -28,7 +28,8 @@ const HELP = [
 ];
 
 function FakeTerminal() {
-  const { navigate, timer, openComposer, startLockIn, tasks, goals, events, today, plan } = useOS();
+  const { navigate, openComposer, startLockIn, tasks, goals, events, today, plan } = useOS();
+  const { timer } = useTick();
   const [lines, setLines] = useState<Line[]>([
     { text: "StudentOS terminal — type `help` to get started.", kind: "out" },
   ]);

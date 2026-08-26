@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { fmtDuration } from "../../lib/format";
 import { fmtRelative } from "../../lib/date";
-import { FOCUS_LEN, useOS } from "../../state/os";
+import { FOCUS_LEN, useOS, useTick } from "../../state/os";
 import type { StudySession, StudySubject, StudyTopic } from "../../types";
 import { Icon } from "../Icon";
 import { StudyIntelligenceTab } from "./StudyIntelligenceTab";
@@ -30,10 +30,10 @@ export function StudyPage() {
     selectSubject,
     studyFocus,
     currentSubject,
-    timer,
     startStudyFocus,
     finishStudySession,
   } = useOS();
+  const { timer } = useTick();
   const [tab, setTab] = useState<Tab>("overview");
   const [summary, setSummary] = useState<StudySession | null>(null);
   const [addingSubject, setAddingSubject] = useState(false);
@@ -188,7 +188,8 @@ function Overview({
   onEnd: () => void;
   onReview: () => void;
 }) {
-  const { timer, studyFocus, sessions, notes, openNoteEditor, newNoteIn, subjects } = useOS();
+  const { studyFocus, sessions, notes, openNoteEditor, newNoteIn, subjects } = useOS();
+  const { timer } = useTick();
 
   if (!subject) {
     return <div className="study-block surface">Pick a subject to begin.</div>;
@@ -324,7 +325,8 @@ function Topics({
   focusTopic?: StudyTopic;
   onOverview: () => void;
 }) {
-  const { toggleTopic, startStudyFocus, timer, studyFocus, setStudyFocus } = useOS();
+  const { toggleTopic, startStudyFocus, studyFocus, setStudyFocus } = useOS();
+  const { timer } = useTick();
   if (!subject) return null;
   return (
     <section className="study-block surface">
